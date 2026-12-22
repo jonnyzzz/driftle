@@ -14,7 +14,7 @@
 <body>
 <header><nav class="wrap">
 <a class="logo" href="./"><img src="mark.svg" alt="" width="38" height="38">Driftle</a>
-<div class="links"><a href="#explore">Demo</a><a href="#guide">How it works</a><a href="#plans">Pricing</a></div>
+<div class="links"><a href="#explore">Demo</a><a href="#guide">How it works</a><a href="#agents">Agents</a><a href="#plans">Pricing</a></div>
 <a class="github" href="https://github.com/jonnyzzz/driftle"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.2.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0C17.4 4.9 18.4 5.2 18.4 5.2c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.2c0 .4.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></svg>GitHub</a>
 <button class="button small" data-connect>Connect repository <span>↗</span></button>
 </nav></header>
@@ -70,6 +70,21 @@
 <article><b>01 / Find</b><h3>Spot shared lines</h3><p>Filter for overlaps. Changes in separate parts of a file stay visible without triggering a same-line warning.</p></article>
 <article><b>02 / Compare</b><h3>Read both patches</h3><p>Check what each branch removes and adds. In the demo, Mira wants a 15-minute timeout. Pico makes it configurable. Set the default to 900 seconds to keep both changes.</p></article>
 <article><b>03 / Coordinate</b><h3>Agree on a merge order</h3><p>Pick the change that should land first. Ask the other author to rebase and test the combined behavior. Driftle never writes to your repository.</p></article>
+</div>
+</section>
+<section class="wrap agents" id="agents">
+<div><div class="eyebrow"><i></i> MCP server &amp; Git CLI</div>
+<h2>Ask before you edit.</h2>
+<p>Give your agent a file and a line range to check against open pull requests. When both branches have commits, ask Git to test the merge locally without changing your checkout.</p>
+<a href="https://github.com/jonnyzzz/driftle#cli-and-mcp">Set up the CLI and MCP server ↗</a></div>
+<div class="terminal">
+<div>Example · orbit / platform</div>
+<pre><span>$</span> git driftle overlaps orbit/platform services/auth/session.ts 42 45
+<b>possible_overlap</b>  ·  line 43
+
+<span>$</span> git driftle merge-check main feat/refresh
+<b>conflict</b>  ·  services/auth/session.ts</pre>
+<small>Illustrative results · Public PRs and local commits only</small>
 </div>
 </section>
 <section class="plans" id="plans"><div class="wrap">
