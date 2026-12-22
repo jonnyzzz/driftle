@@ -10,3 +10,9 @@ The intended flow is `git driftle enroll` with a one-use code from your dashboar
 The prototype accepts count-only snapshots. The command line, credential storage, scheduler, Git discovery and optional local approval for sharing selected diffs are still planned. Server settings can pause or slow reports. They cannot change the destination, enroll a repository or grant approval to send code.
 
 Do not submit real codes, tokens or private patches in issues.
+
+## Publishing driftle.dev
+
+Keep all edits on `main`. After pushing changes to `website/`, run `bash scripts/pages.sh` with SSH access and GitHub CLI signed in as a repository administrator. It publishes only the committed contents of that directory to the root of the generated `website` branch, configures GitHub Pages, and checks HTTPS. Do not edit the deployment branch directly.
+
+For the apex domain, use the [GitHub Pages DNS records](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site). Keep the separate API hostname out of the Pages configuration.
