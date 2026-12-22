@@ -1,33 +1,99 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Driftle · Find unfinished Git work</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f8f9f4;color:#163d34;font:17px/1.55 system-ui,sans-serif}
-main{width:min(1120px,90%);margin:auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px}
-header,footer{padding:24px 0;border-bottom:1px solid #d5e0d9}header strong{font-size:25px;letter-spacing:-1px}
-header strong:before{content:"";display:inline-block;width:17px;height:17px;background:#158467;border-radius:50% 50% 50% 0;transform:rotate(-45deg);margin-right:12px}
-section{display:grid;grid-template-columns:1.1fr 1fr;gap:6%;align-items:center;padding:11vh 0}
-h1{font-size:clamp(44px,6vw,82px);letter-spacing:-.065em;line-height:1.03;margin:0}
-p{max-width:45ch;color:#46635b}small,footer{font-size:14px;color:#49665d}a{color:inherit}
-figure{margin:0;border-radius:22px;padding:24px;background:radial-gradient(#c0d8c8 .9px,transparent 1px) 0 0/16px 16px,#e6efe9}
-article{background:white;padding:18px;border:1px solid #d1e1d6;border-radius:15px;margin-top:12px}
-b{font:600 15px monospace}i{font:600 13px system-ui;border-radius:50%;display:grid;place-items:center;width:39px;height:39px;border:3px solid #137959;background:#fde4ba;box-shadow:inset 0 0 0 2px white}
-i.bot{background:#e2d9fe}code{display:block;font-size:14px;overflow-wrap:anywhere}footer{border-top:1px solid #d5e0d9;border-bottom:0}
-@media(max-width:820px){section{display:block;padding:48px 0}figure{margin-top:32px;padding:16px}footer{flex-wrap:wrap}}
-</style>
+<title>Driftle · Catch merge conflicts before you merge</title>
+<meta name="description" content="Explore overlapping Git changes across branches and worktrees. Compare human and agent diffs, or check a public GitHub repository for free.">
+<link rel="canonical" href="https://driftle.dev/">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="diff.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><nav class="wrap">
+<a class="logo" href="./"><img src="mark.svg" alt="" width="38" height="38">Driftle</a>
+<div class="links"><a href="#explore">Demo</a><a href="#guide">How it works</a><a href="#plans">Pricing</a></div>
+<a class="github" href="https://github.com/jonnyzzz/driftle"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.2.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0C17.4 4.9 18.4 5.2 18.4 5.2c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.2c0 .4.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></svg>GitHub</a>
+<button class="button small" data-connect>Connect repository <span>↗</span></button>
+</nav></header>
 <main>
-<header><strong>Driftle</strong><small>In development</small></header>
-<section>
-<div><h1>Where did that change go?</h1>
-<p>Find unfinished work across Git branches, worktrees and machines. See what you and your agents changed before a checkout disappears.</p>
-<p>Start with counts. Choose which files and diffs to share from each checkout.</p></div>
-<figure><figcaption class="row"><b>src/session.ts</b><small>Example · 2 versions</small></figcaption>
-<article><div class="row"><div><b>fix/expiry</b><br><small>Mira · laptop · T1</small></div><i>M</i></div><code>− const ttl = 30</code><code>+ const ttl = 60</code></article>
-<article><div class="row"><div><b>feat/refresh</b><br><small>Pico · agent · T4</small></div><i class="bot">P</i></div><small>2 staged edits · Diff private</small></article>
-</figure>
+<section class="hero wrap">
+<div class="pitch">
+<div class="eyebrow"><i></i> Merge conflict prevention</div>
+<h1>Catch conflicts<br><em>before you merge.</em></h1>
+<p>See when a teammate and a coding agent change the same lines. Compare their diffs and decide who should update the code first.</p>
+<div class="actions"><button class="button" data-connect>Connect your repository <span>↗</span></button><a href="#explore">Explore the demo ↓</a></div>
+</div>
+<div class="sketch" aria-label="Example of two branches changing line 43 of session.ts">
+<svg viewBox="0 0 500 320" aria-hidden="true">
+<defs><pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#c3cbe3"/></pattern></defs>
+<rect width="500" height="320" fill="url(#grid)"/>
+<g fill="none" stroke-width="3.5">
+<path stroke="#b3bdd6" stroke-dasharray="6 6" d="M15 160H482"/>
+<path stroke="#3853f4" d="M52 160C110 160 85 76 149 76H291C366 76 343 160 415 160"/>
+<path stroke="#0c947a" d="M52 160C110 160 85 244 149 244H291C366 244 343 160 415 160"/>
+<g fill="white"><circle cx="52" cy="160" r="8" stroke="#1b2441"/><circle cx="149" cy="76" r="6" stroke="#3853f4"/><circle cx="149" cy="244" r="6" stroke="#0c947a"/></g>
+<circle cx="415" cy="160" r="37" fill="#fff2df" stroke="#ef9b41" stroke-width="1.5" stroke-dasharray="4 4"/>
+<circle cx="415" cy="160" r="24" fill="#ffb553" stroke="#fff" stroke-width="3"/>
+<path stroke="#542f02" stroke-linecap="round" d="M415 148v13m0 9v.5"/>
+</g>
+<g font-family="ui-monospace,monospace" font-size="13" font-weight="600">
+<text x="30" y="188" fill="#596681">main</text>
+<text x="119" y="49" fill="#344bdd">fix/expiry</text>
+<text x="119" y="276" fill="#067961">feat/refresh</text>
+<text x="116" y="105" fill="#263353">Mira · human</text>
+<text x="116" y="222" fill="#263353">Pico · agent</text>
+</g>
+</svg>
+<div class="pin top" data-face="0"></div><div class="pin bottom" data-face="1"></div>
+<button class="collision" id="jump" title="Inspect this overlap">session.ts:43 ↗</button>
+</div>
 </section>
-<footer>driftle.dev <a href="https://github.com/jonnyzzz/driftle">Client on GitHub ↗</a></footer>
+<section class="wrap" id="explore" aria-label="Repository explorer">
+<div class="bar"><div class="repo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16V4a2 2 0 0 1 2-2h10v12H6a2 2 0 0 0 0 4h10v-4M7 5v6"/></svg><strong id="repoName"></strong><small id="mode"></small></div>
+<div class="tools"><span id="stats"></span><button id="switchRepo" data-connect>Change repo ⇄</button></div></div>
+<div class="app">
+<aside>
+<div class="filters"><button id="all">All files</button><button id="risks">Overlaps</button></div>
+<div id="tree"></div>
+</aside>
+<div id="review"></div>
+</div>
+<div class="footnote"><span id="scope"></span><button id="reset">Reset demo ↺</button></div>
+</section>
+<section class="wrap guide" id="guide">
+<div class="eyebrow"><i></i> How it works</div>
+<h2>Who should merge first?</h2>
+<div class="steps">
+<article><b>01 / Find</b><h3>Spot shared lines</h3><p>Filter for overlaps. Changes in separate parts of a file stay visible without triggering a same-line warning.</p></article>
+<article><b>02 / Compare</b><h3>Read both patches</h3><p>Check what each branch removes and adds. In the demo, Mira wants a 15-minute timeout. Pico makes it configurable. Set the default to 900 seconds to keep both changes.</p></article>
+<article><b>03 / Coordinate</b><h3>Agree on a merge order</h3><p>Pick the change that should land first. Ask the other author to rebase and test the combined behavior. Driftle never writes to your repository.</p></article>
+</div>
+</section>
+<section class="plans" id="plans"><div class="wrap">
+<div class="eyebrow"><i></i> Repository access</div><h2>Start with a public repo.</h2>
+<div class="tiers">
+<article><h3>Public repositories <span>Free</span></h3><p>Compare open GitHub pull requests right in your browser. No sign-in or local installation required.</p><button class="button" data-connect>Connect your repository <span>↗</span></button></article>
+<article><h3>Private repositories <span>Paid · Coming soon</span></h3><p>Private access will be billed through Stripe. Contact us for early access and pricing.</p><a class="button outline" href="https://jonnyzzz.com/services">Ask about private access <span>↗</span></a></article>
+</div></div></section>
 </main>
-</html>
+<footer class="wrap"><a class="logo" href="./"><img src="mark.svg" alt="" width="30" height="30">Driftle</a>
+<div>Implemented by <a href="https://jonnyzzz.com">jonnyzzz.com</a> · <a href="https://jonnyzzz.com/services">Services ↗</a></div></footer>
+<dialog id="connect" aria-labelledby="dialogTitle">
+<button class="close" aria-label="Close dialog">×</button>
+<div class="eyebrow"><i></i> GitHub · Public preview</div>
+<h2 id="dialogTitle">Connect your repository</h2>
+<p>Compare up to 10 recently updated open pull requests and the first 100 changed files in each. Public GitHub data only.</p>
+<form id="repoForm">
+<label for="address">Public GitHub URL or owner/repository</label>
+<input id="address" placeholder="owner/repository" required maxlength="160" autocomplete="off" spellcheck="false">
+<button id="sample" type="button">Try microsoft/vscode</button>
+<p class="notice">Your browser requests this data directly from GitHub. No token, saved connection or access to local changes.</p>
+<div id="feedback" role="status"></div>
+<button class="button" type="submit">Check for overlaps <span>→</span></button>
+</form>
+<p class="private">Private repository? <a href="https://jonnyzzz.com/services">Request early access ↗</a></p>
+</dialog>
+</body></html>
