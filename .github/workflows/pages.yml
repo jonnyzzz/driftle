@@ -1,0 +1,53 @@
+name: Deploy driftle.dev
+
+on:
+  push:
+    branches: [website]
+
+permissions: {}
+
+concurrency:
+  group: driftle-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build static site
+        run: |
+          set -euo pipefail
+          test "$(cat CNAME)" = driftle.dev
+          test -s index.html
+          mkdir _site
+          git archive HEAD -- . ':(exclude).github' | tar -x -C _site
+          test ! -e _site/.github
+          test -s _site/index.html
+          grep -Fq '<title>Driftle' _site/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Check driftle.dev over HTTPS
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --retry-delay 10 --max-time 15 https://driftle.dev/ -o "$RUNNER_TEMP/live.html"
+          grep -Fq '<title>Driftle' "$RUNNER_TEMP/live.html"
