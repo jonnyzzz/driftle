@@ -74,7 +74,11 @@ async function github(path,signal) {
     credentials:'omit',referrerPolicy:'no-referrer',signal,headers:{Accept:'application/vnd.github+json'}
   })
   if(response.status===404)throw Error('Repository not found. Check the name and make sure it is public.')
-  if(response.status===403||response.status===429)throw Error('GitHub has limited requests. Try again later or explore the demo.')
+  if(response.status===403||response.status===429){
+    const reset=Number(response.headers.get('x-ratelimit-reset'))*1000
+    const wait=reset>Date.now()?'after '+new Date(reset).toLocaleTimeString():'later'
+    throw Error('GitHub has limited requests. Try again '+wait+' or explore the demo.')
+  }
   if(!response.ok)throw Error('GitHub could not load that repository. Try again later.')
   return response.json()
 }
