@@ -206,3 +206,22 @@ button:disabled{opacity:.6;cursor:progress}
 #dates div{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:10px;margin-top:8px}
 #dates input{font-size:14px;background:white;min-width:0;padding:6px}
 #paid #dates .button{margin-top:8px;font-size:14px;padding:0 12px;min-height:40px}
+
+/* The two branches pulse at the same instant that the commits meet. */
+@media(prefers-reduced-motion:no-preference){
+ .arrival{transform-origin:415px 160px;animation:arrival 3.6s ease-out infinite}
+ @keyframes arrival{0%,76%,100%{transform:scale(1)}82%{transform:scale(1.19);stroke-width:3}}
+ #districts button{transition:background-color .2s,border-color .2s}
+}
+@media(prefers-reduced-motion:reduce){.signals{display:none}}
+#districts .pile .face{position:relative}
+#districts .pile .face.moving{z-index:2;pointer-events:none}
+#districts .here .face:last-child{box-shadow:0 0 0 2px #e6ecff,0 0 11px #91b6ff}
+#history[data-playing] #play{background:#e8edff;color:#203569}
+#history[data-playing] #event{color:#f3f6ff}
+#seek{touch-action:pan-y}
+
+.patch.current-edit{border-color:#809dff}
+.patch.current-edit .identity .face{box-shadow:0 0 0 2px #cbd9ff}
+#explore:has(#history[data-playing]) .app{overflow-anchor:none}
+@media(min-width:1051px){#review{min-height:480px}}

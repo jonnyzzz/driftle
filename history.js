@@ -18,17 +18,38 @@ async function recentCommits(name,signal) {
   })).sort((a,b)=>a.time-b.time)
 }
 
+// Keep the slider linear in wall time, but skip dead air during playback.
+// Give each event a share of the 20 seconds, including the first and last.
+function playbackStops(events,from,until) {
+  const stops=events.map(e=>1000*(e.time-from)/(until-from))
+  return [...stops,1000]
+}
+function seekForFrame(stops,frame) {
+  const i=Math.floor(frame)
+  if(i>=stops.length-1)return 1000
+  return stops[i]+(stops[i+1]-stops[i])*(frame-i)
+}
+function frameForSeek(stops,seek) {
+  const i=stops.findLastIndex(value=>value<=seek)
+  if(i<0)return 0
+  if(i===stops.length-1)return i
+  return i+(seek-stops[i])/(stops[i+1]-stops[i])
+}
+
 function createTimeline(){
   let repoName,events=[],all=[],until,from,days=1,live=true,running=false,speed=1
   let animation,refresh,active,lastTick,position,customRange=null,version=0,unavailable=false,asOf
   const pad=n=>String(n).padStart(2,'0')
-  const stamp=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
+  let stops=[], lastDraw=-Infinity
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const formatter=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
+  const stamp=t=>formatter.format(t)
   const clock=t=>pad(new Date(t).getHours())+':'+pad(new Date(t).getMinutes())
   const sample=now=>{
     const candidates=[...files].flatMap(([path,items])=>items.map(person=>({path,person})))
     const rows=[]
     for(let i=0;i<7*24;i++){
-      const n=(i*17+i*i*3)%candidates.length
+      const n=(i*13+Math.floor(i/7))%candidates.length
       if(i%24<5&&i%2===0)continue
       rows.push({...candidates[n],time:now-(168-i)*3600000})
       if(i%4===0)rows.push({...candidates[(n+3)%candidates.length],time:now-(168-i)*3600000+900000})
@@ -40,17 +61,26 @@ function createTimeline(){
   function stop(){
     cancelAnimationFrame(animation)
     running=false
+    $('history').removeAttribute('data-playing')
+    $('review').querySelector('.current-edit')?.classList.remove('current-edit')
     $('play').textContent='▶'
     $('play').setAttribute('aria-label','Play history')
   }
-  function draw(){
+  function drawTime(){
     const pos=Number($('seek').value)/1000
     const time=from+(until-from)*pos
-    $('clock').textContent=stamp(time)
-    $('seek').setAttribute('aria-valuetext',stamp(time))
+    const label=stamp(time)
+    if($('clock').textContent!==label){
+      $('clock').textContent=label
+      $('seek').setAttribute('aria-valuetext',label)
+    }
     $('histogram').style.setProperty('--pos',(pos*100)+'%')
-    const index=events.findLastIndex(e=>e.time<=time)
-    if(index===active)return
+    return time
+  }
+  function draw(follow=false,frameIndex=null){
+    const time=drawTime()
+    const index=frameIndex??events.findLastIndex(e=>e.time<=time+0.01)
+    if(index===active&&!follow)return
     active=index
     const e=events[index]
     $('event').replaceChildren()
@@ -70,15 +100,46 @@ function createTimeline(){
       $('event').append(link)
     }
     if(!repoName){
-      const trail=events.slice(Math.max(0,index-4),index+1)
-      for(const button of $('districts').children){
-        const local=trail.filter(row=>directory(row.path)===button.dataset.folder)
-        const unique=new Map(local.map(row=>[row.person.name,row.person]))
-        button.classList.toggle('here',!!e&&directory(e.path)===button.dataset.folder)
-        button.querySelector('.pile').innerHTML=[...unique.values()].slice(-3).map(avatar).join('')
-        button.dataset.samplePath=local.at(-1)?.path||button.dataset.first
+      showActivity(index,e)
+      if(follow&&e){
+        select(e.path,e.person)
       }
     }
+  }
+  function showActivity(index,event){
+    const map=$('districts')
+    const previous=new Map()
+    for(const node of map.querySelectorAll('.face')){
+      previous.set(node.dataset.actor,node.getBoundingClientRect())
+    }
+    const trail=events.slice(Math.max(0,index-5),index+1)
+    for(const button of map.children){
+      const local=trail.filter(row=>directory(row.path)===button.dataset.folder)
+      const unique=new Map()
+      for(const {person} of local){
+        unique.delete(person.name)
+        unique.set(person.name,person)
+      }
+      button.classList.toggle('here',!!event&&directory(event.path)===button.dataset.folder)
+      const pile=button.querySelector('.pile')
+      const actors=[...unique.values()].slice(-3)
+      pile.innerHTML=actors.map(avatar).join('')
+      actors.forEach((v,i)=>pile.children[i].dataset.actor=v.name)
+      button.dataset.samplePath=local.at(-1)?.path||button.dataset.first
+    }
+    if(reduced.matches||(!running&&!live))return
+    const node=map.querySelector('.here .face:last-child')
+    if(!node||!node.animate)return
+    const old=previous.get(node.dataset.actor)
+    const next=node.getBoundingClientRect()
+    const dx=old?old.left-next.left:0
+    const dy=old?old.top-next.top:8
+    node.classList.add('moving')
+    node.animate([
+      {transform:'translate('+dx+'px,'+dy+'px) scale(.8)',opacity:.55},
+      {transform:'translate(0,-3px) scale(1.12)',opacity:1,offset:.8},
+      {transform:'none',opacity:1}
+    ],{duration:running?Math.max(200,Math.min(450,14000/(events.length*speed))):480,easing:'ease-out'})
   }
   function inspect(path){
     pause()
@@ -99,6 +160,7 @@ function createTimeline(){
   function range(){
     from=customRange?.start??until-days*DAY_MS
     events=customRange?all.filter(e=>e.time>=from&&e.time<=until):historyWindow(all,until,days)
+    stops=playbackStops(events,from,until)
     const bins=activityBars(events,from,until)
     const peak=Math.max(...bins,1)
     $('histogram').innerHTML=bins.map(n=>'<i style="height:'+(n?20+n/peak*80:6)+'%"></i>').join('')
@@ -114,14 +176,19 @@ function createTimeline(){
   }
   function tick(now){
     if(!running)return
-    const elapsed=now-lastTick
-    if(elapsed>=20){
-      lastTick=now
-      position+=elapsed*speed/20
-      $('seek').value=Math.min(1000,position)
-      draw()
-      if(Number($('seek').value)===1000){stop();return}
+    position+=(now-lastTick)*speed*events.length/20000
+    lastTick=now
+    const finished=position>=events.length
+    $('seek').value=seekForFrame(stops,position)
+    // Keep fast week replays readable instead of flashing a new patch each frame.
+    const index=Math.min(events.length-1,Math.floor(position))
+    if(finished||(index!==active&&now-lastDraw>=260)){
+      draw(true,index)
+      lastDraw=now
+    }else{
+      drawTime()
     }
+    if(finished){stop();return}
     animation=requestAnimationFrame(tick)
   }
   function play(){
@@ -130,12 +197,14 @@ function createTimeline(){
     live=false
     running=true
     controls()
-    if(Number($('seek').value)===1000)$('seek').value=0
+    const restart=Number($('seek').value)===1000||Number($('seek').value)===0
     $('play').textContent='Ⅱ'
     $('play').setAttribute('aria-label','Pause history')
-    position=Number($('seek').value)
-    lastTick=performance.now()
-    draw()
+    $('history').setAttribute('data-playing','')
+    position=restart?0:frameForSeek(stops,Number($('seek').value))
+    lastDraw=lastTick=performance.now()
+    $('seek').value=seekForFrame(stops,position)
+    draw(true,Math.floor(position))
     animation=requestAnimationFrame(tick)
   }
   function replay(n,custom=null){
@@ -204,7 +273,7 @@ function createTimeline(){
   $('day').onclick=()=>replay(1)
   $('week').onclick=()=>replay(7)
   $('watchDay').onclick=()=>{$('history').scrollIntoView();replay(1)}
-  $('seek').oninput=()=>{pause();draw()}
+  $('seek').oninput=()=>{pause();draw(true)}
   $('live').onclick=()=>{
     stop()
     customRange=null
@@ -253,9 +322,12 @@ function createTimeline(){
   }
   $('paid').querySelector('.close').onclick=()=>$('paid').close()
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&running)pause()
+    if(running){
+      cancelAnimationFrame(animation)
+      if(!document.hidden){lastTick=performance.now();animation=requestAnimationFrame(tick)}
+    }
     if(!document.hidden&&live&&repoName&&(!asOf||Date.now()-asOf>=300000))update()
   })
-  return {reset}
+  return {reset,pauseReplay:()=>{if(running)pause()}}
 }
-if(typeof module!=='undefined')module.exports={historyWindow,activityBars}
+if(typeof module!=='undefined')module.exports={historyWindow,activityBars,playbackStops,seekForFrame,frameForSeek}
