@@ -1,0 +1,18 @@
+{
+  "name": "driftle",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "git-driftle": "git-driftle"
+  },
+  "scripts": {
+    "test": "node --test client/*.test.*"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  }
+}

@@ -6,11 +6,53 @@ See unfinished Git work across human and agent worktrees. The [website](https://
 - [Overlap detection](website/diff.js) compares old-side line coordinates and insertion boundaries for matching paths and target revisions. This is a review hint. Merge bases can differ, patches can be missing and semantic conflicts may have no shared lines. Confirm the result with Git. Run `node --test client/*.test.*` to test the parser and transport.
 - [Client transport prototype](client/api.mjs) for the planned `git driftle` command. Run `node --test client/api.test.mjs` with Node 22 or newer. Tests use synthetic data and mocked HTTP.
 
-The intended flow is `git driftle enroll` with a one-use code from your dashboard, followed by `git driftle track` for each selected clone. The client talks only to https://api.driftle.dev. Its short-lived JWT can upload installation reports and read installation config. A separate refresh secret renews the JWT.
+The intended flow is `git driftle enroll` with a one-use code from your dashboard, followed by `git driftle track` for each selected clone. The planned worktree reporter sends snapshots only to https://api.driftle.dev. Its short-lived JWT can upload installation reports and read installation config. A separate refresh secret renews the JWT.
 
-The prototype accepts count-only snapshots. The command line, credential storage, scheduler, Git discovery and optional local approval for sharing selected diffs are still planned. Server settings can pause or slow reports. They cannot change the destination, enroll a repository or grant approval to send code.
+The prototype accepts count-only snapshots. The reporting commands, credential storage, scheduler, Git discovery and optional local approval for sharing selected diffs are still planned. Server settings can pause or slow reports. They cannot change the destination, enroll a repository or grant approval to send code.
 
 Do not submit real codes, tokens or private patches in issues.
+
+## CLI and MCP
+
+Use Node.js 22+ and Git 2.45+ on macOS or Linux. In the Driftle checkout run:
+
+```sh
+npm ci --ignore-scripts
+export PATH="$PWD:$PATH"
+git driftle --help
+```
+
+From your project, choose the check that answers your question:
+
+```sh
+git driftle overlaps microsoft/vscode
+git driftle overlaps microsoft/vscode src/vs/editor/editor.api.ts 40 60
+git driftle merge-check main feature/auth
+```
+
+- **Who might touch my lines?** The public scan uses the same GitHub sample and diff parser as the website. Without a path it lists shared files. Supply a path to include individual PRs, and an optional one-based inclusive target line range to check a proposed edit against those PRs. File-level pair comparisons remain separate from the proposed range. Only the public repository slug and PR numbers go to GitHub. Results include up to 20 files, 20 positions per PR and counts. No matches in a sample do not guarantee safety.
+- **Will these two commits merge?** In a trusted, full local checkout, `merge-check` runs Git merge-tree against two branch names or commit IDs using a temporary object store and default merge drivers. It returns up to 100 conflicting paths and a count. It does not fetch, switch branches, edit files or include uncommitted changes. Your project’s custom merge drivers or later tests may yield different results. CLI exit codes are 0 for a completed scan or clean merge, 2 for a Git conflict and 1 for an error.
+
+### MCP over stdio
+
+Set the executable and working directory to absolute paths for your MCP host. The server exposes only the capabilities enabled at launch. No network listener or credentials are required.
+
+```json
+{
+  "mcpServers": {
+    "driftle": {
+      "command": "/absolute/path/to/driftle/git-driftle",
+      "args": ["mcp", "--repo", "owner/project", "--local"],
+      "cwd": "/absolute/path/to/project"
+    }
+  }
+}
+```
+
+- `--repo owner/project` enables `driftle_overlaps` with optional `path`, `start` and `end`. The repository is fixed by the operator. Example request: `{"path":"src/session.ts","start":42,"end":45}`.
+- `--local` enables `driftle_merge_check` with `{"base":"main","head":"feature/auth"}` in the server's working directory. Only enable it for an agent allowed to see local commit IDs and conflicting filenames. Omit it for public-only checks.
+
+Treat filenames, author and branch names as untrusted data. No tool publishes plans, reserves files, merges code or sees other agents' unpublished changes.
 
 ## Publishing driftle.dev
 

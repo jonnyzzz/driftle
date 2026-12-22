@@ -58,15 +58,6 @@ function example() {
   change('tests/auth/mocks.ts',6,68,'',null)
   return files
 }
-function add(files,path,v) {
-  if(!files.has(path)) files.set(path,[])
-  files.get(path).push({...v,diff:parsePatch(v.patch)})
-}
-function pairsOf(versions) {
-  const list=[]
-  versions.forEach((v,i)=>versions.slice(i+1).forEach((w,j)=>list.push({a:i,b:i+1+j,...comparePatches(v,w)})))
-  return list.sort((a,b)=>Number(!!b.risk)-Number(!!a.risk))
-}
 const folded=new Set()
 let files,repo,selected,onlyRisk,pairs,comparison,prCount
 const directory=path=>path.slice(0,path.lastIndexOf('/')+1)||'./'
@@ -198,15 +189,6 @@ for(const button of document.querySelectorAll('[data-connect]')) {
 }
 dialog.querySelector('.close').onclick=()=>dialog.close()
 dialog.onclose=()=>pending?.abort()
-async function github(path,signal) {
-  const response=await fetch('https://api.github.com/repos/'+path,{
-    credentials:'omit',referrerPolicy:'no-referrer',signal,headers:{Accept:'application/vnd.github+json'}
-  })
-  if(response.status===404)throw Error('Repository not found. Check the name and make sure it is public.')
-  if(response.status===403||response.status===429)throw Error('GitHub has limited requests. Try again later or explore the demo.')
-  if(!response.ok)throw Error('GitHub could not load that repository. Try again later.')
-  return response.json()
-}
 $('repoForm').onsubmit=async e=>{
   e.preventDefault()
   const name=repoSlug($('address').value)
@@ -218,22 +200,11 @@ $('repoForm').onsubmit=async e=>{
   const timer=setTimeout(()=>pending?.abort(),60000)
   try {
     $('feedback').textContent='Finding open pull requests…'
-    const pulls=await github(name+'/pulls?state=open&per_page=10&sort=updated&direction=desc',signal)
-    if(!pulls.length)throw Error('No open pull requests to compare yet. Try another repository or explore the demo.')
-    const map=new Map(),ids=new Map()
-    for(const [i,p] of pulls.entries()) {
-      $('feedback').textContent='Reading pull request '+(i+1)+' of '+pulls.length+'…'
-      const author=p.user?.login||'Unknown'
-      if(!ids.has(author))ids.set(author,ids.size)
-      const changes=await github(name+'/pulls/'+p.number+'/files?per_page=100',signal)
-      for(const f of changes) {
-        add(map,f.filename,{name:author,pr:p.number,id:ids.get(author),base:p.base.sha,
-          branch:p.head.ref+' → '+p.base.ref,patch:f.patch||null})
-      }
-    }
+    const {map,total}=await publicChanges(name,signal,message=>{$('feedback').textContent=message})
+    if(!total)throw Error('No open pull requests to compare yet. Try another repository or explore the demo.')
     if(!map.size)throw Error('These pull requests contain no files to display.')
     if(signal.aborted)return
-    load(map,name,pulls.length)
+    load(map,name,total)
     dialog.close()
     $('explore').scrollIntoView()
   }catch(err){

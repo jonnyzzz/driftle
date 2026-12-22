@@ -42,15 +42,15 @@ function parsePatch(patch) {
 }
 
 function comparePatches(a, b) {
-  if (a.base !== b.base) return {note:'Different target revisions. Check the merge bases before comparing lines.'}
-  if (!a.patch || !b.patch) return {note:'A patch is unavailable. The same file is changing, but line overlap is unknown.'}
+  if (a.base !== b.base) return {unknown:true,note:'Different target revisions. Check the merge bases before comparing lines.'}
+  if (!a.patch || !b.patch) return {unknown:true,note:'A patch is unavailable. The same file is changing, but line overlap is unknown.'}
   const common = [...a.diff.changed].filter(line => b.diff.changed.has(line))
   if (common.length) {
     const [kind, line] = common[0].split(':')
     const where = kind === 'after' ? 'Insertion after line ' : 'Line '
     return {risk:true, note:where + line + (common.length > 1 ? ' and ' + (common.length-1) + ' more shared positions' : '')}
   }
-  if (!a.diff.complete || !b.diff.complete) return {note:'Partial patch. No overlap detected in the visible hunks.'}
+  if (!a.diff.complete || !b.diff.complete) return {unknown:true,note:'Partial patch. No overlap detected in the visible hunks.'}
   return {note:'Different lines in the same file. No direct overlap in these hunks.'}
 }
 
@@ -60,4 +60,39 @@ function repoSlug(value) {
   return slug
 }
 
-if (typeof module !== 'undefined') module.exports = {parsePatch, comparePatches, repoSlug}
+function add(files,path,v) {
+  if(!files.has(path)) files.set(path,[])
+  files.get(path).push({...v,diff:parsePatch(v.patch)})
+}
+function pairsOf(versions) {
+  const list=[]
+  versions.forEach((v,i)=>versions.slice(i+1).forEach((w,j)=>list.push({a:i,b:i+1+j,...comparePatches(v,w)})))
+  return list.sort((a,b)=>Number(!!b.risk)-Number(!!a.risk))
+}
+async function github(path,signal) {
+  const response=await fetch('https://api.github.com/repos/'+path,{
+    credentials:'omit',referrerPolicy:'no-referrer',signal,headers:{Accept:'application/vnd.github+json'}
+  })
+  if(response.status===404)throw Error('Repository not found. Check the name and make sure it is public.')
+  if(response.status===403||response.status===429)throw Error('GitHub has limited requests. Try again later or explore the demo.')
+  if(!response.ok)throw Error('GitHub could not load that repository. Try again later.')
+  return response.json()
+}
+async function publicChanges(name,signal,progress=()=>{}) {
+    if(!repoSlug(name)||repoSlug(name)!==name)throw Error('Invalid public repository')
+    const pulls=await github(name+'/pulls?state=open&per_page=10&sort=updated&direction=desc',signal)
+    const map=new Map(),ids=new Map()
+    for(const [i,p] of pulls.entries()) {
+      progress('Reading pull request '+(i+1)+' of '+pulls.length+'…')
+      const author=p.user?.login||'Unknown'
+      if(!ids.has(author))ids.set(author,ids.size)
+      const changes=await github(name+'/pulls/'+p.number+'/files?per_page=100',signal)
+      for(const f of changes) {
+        add(map,f.filename,{name:author,pr:p.number,id:ids.get(author),base:p.base.sha,
+          branch:p.head.ref+' → '+p.base.ref,patch:f.patch||null})
+      }
+    }
+    return {map,total:pulls.length}
+}
+
+if (typeof module !== 'undefined') module.exports = {parsePatch, comparePatches, repoSlug, pairsOf, publicChanges}
