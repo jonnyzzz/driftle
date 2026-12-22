@@ -16,3 +16,7 @@ Do not submit real codes, tokens or private patches in issues.
 Keep edits on `main` under `website/`. After pushing to `main`, run `bash scripts/pages.sh` with SSH and GitHub CLI access. It selects GitHub Actions as the Pages source if needed and publishes the committed directory to the root of `website`. It preserves the domain and HTTPS settings.
 
 The [workflow source](website/.github/workflows/pages.yml) becomes `.github/workflows/pages.yml` on the deployment branch. Only pushes to `website` trigger the build. GitHub Actions prepares the static files without workflow metadata, deploys the Pages artifact and checks https://driftle.dev/ over HTTPS. See [Actions](https://github.com/jonnyzzz/driftle/actions) for build and deployment results.
+
+### If the github-pages environment rejects the website branch
+
+A repository administrator can run `bash scripts/repair-pages.sh` with GitHub CLI. It checks that the deployment matches `main:website`, adds the exact `website` branch to an existing custom environment allowlist if missing, then retries the failed Actions run and verifies the live page. It leaves reviewers, other rules and the domain intact. If the environment requires protected branches, the script stops for manual review.
