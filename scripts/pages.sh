@@ -16,26 +16,18 @@ tree=$(git rev-parse "$source:website")
 [ "$(git show "$tree:CNAME")" = driftle.dev ] || fail 'Expected driftle.dev in website/CNAME'
 git cat-file -e "$tree:index.html"
 git cat-file -e "$tree:.nojekyll"
+git cat-file -e "$tree:.github/workflows/pages.yml"
+
+# Change only the publishing method. Keep the existing domain and TLS settings.
+if [ "$(gh api "$api" --jq .build_type)" != workflow ]; then
+  gh api --silent -X PUT "$api" -f build_type=workflow
+fi
 if [ "$tree" != "$(git rev-parse "$deployed^{tree}")" ]; then
   commit=$(git commit-tree "$tree" -p "$deployed" -m "Publish driftle.dev from $source")
   git push "$remote" "$commit:refs/heads/website"
+  deployed=$commit
+else
+  echo 'The website branch already matches main:website.'
 fi
 
-if ! current=$(gh api "$api" --jq '.cname // ""' 2>&1); then
-  case "$current" in
-    *"HTTP 404"*) gh api --silent -X POST "$api" -f build_type=legacy -f 'source[branch]=website' -f 'source[path]=/' ;;
-    *) fail "$current" ;;
-  esac
-elif [ -n "$current" ] && [ "$current" != driftle.dev ]; then
-  fail "Unexpected Pages domain: $current"
-fi
-gh api --silent -X PUT "$api" -f build_type=legacy -f 'source[branch]=website' -f 'source[path]=/' -f cname=driftle.dev
-gh api "$api" --jq '{status,source,cname,https_enforced,certificate:.https_certificate.state}'
-if [ "$(gh api "$api" --jq '.https_enforced')" != true ]; then
-  if ! gh api --silent -X PUT "$api" -F https_enforced=true; then
-    echo 'Check apex DNS and rerun after GitHub provisions the certificate.' >&2
-    exit 1
-  fi
-fi
-curl -fsS --max-time 15 https://driftle.dev/ | grep -F '<title>Driftle' >/dev/null || fail 'Site not verified yet. Check GitHub Pages build, DNS and TLS.'
-echo 'Verified https://driftle.dev/'
+echo "Check the Deploy driftle.dev run for $deployed at https://github.com/$repo/actions"
