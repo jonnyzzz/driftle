@@ -76,11 +76,36 @@ function load(map,name='',total=0,commits=[]) {
 }
 function risk(path) {return !!pairs.get(path)?.[0]?.risk}
 function paths() {return [...files.keys()].filter(p=>!onlyRisk||risk(p))}
-function select(path) {
+function select(path,actor=null) {
+  const follow=!!actor
+  if(!follow)timeline.pauseReplay()
   selected=path
   if(path) folded.delete(directory(path))
   comparison=0
-  render()
+  if(follow){
+    const index=files.get(path).findIndex(v=>v.tree===actor.tree)
+    const match=pairs.get(path).findIndex(pair=>pair.a===index||pair.b===index)
+    if(match>=0)comparison=match
+  }
+  if(follow&&onlyRisk){
+    onlyRisk=false
+    render()
+  }else if(follow){
+    // Preserve the tree and its scroll position as playback follows a new file.
+    $('tree').querySelector('[aria-current=true]')?.setAttribute('aria-current','false')
+    const row=Array.from($('tree').querySelectorAll('.file')).find(el=>el.dataset.path===path)
+    if(row){
+      row.setAttribute('aria-current','true')
+      renderDiff()
+    }else render()
+  }else render()
+  if(follow){
+    const cards=$('review').querySelectorAll('.patch')
+    const pair=pairs.get(path)[comparison]
+    const versions=files.get(path)
+    const index=pair&&versions[pair.b].tree===actor.tree?1:0
+    cards[index]?.classList.add('current-edit')
+  }
   const current=$('tree').querySelector('[aria-current=true]')
   if(current) {
     const item=current.getBoundingClientRect(), box=$('tree').getBoundingClientRect()
@@ -92,7 +117,7 @@ function render() {
   $('repoName').textContent=repo||'orbit / platform'
   $('mode').textContent=repo?'Public':'Demo'
   $('stats').textContent=repo?prCount+' open PRs sampled':people.length+' worktrees · 3 agents · 3 people'
-  $('scope').textContent=repo?'PR snapshot · Up to 100 files per PR. Replay follows default-branch commits and does not change these patches.':'Fictional monorepo · Local worktree preview. Replay highlights sample activity. Diffs below always show the latest snapshot.'
+  $('scope').textContent=repo?'PR snapshot · Up to 100 files per PR. Replay follows default-branch commits and does not change these patches.':'Fictional monorepo · Local worktree preview. Replay follows the active file and shows its example diff. Choose a file to pause.'
   $('reset').textContent=repo?'Back to demo ↺':'Reset demo ↺'
   $('all').textContent='All files '+files.size
   $('risks').textContent='Overlaps '+count
@@ -144,6 +169,7 @@ function renderDiff() {
     '<div class="patches">'+group.map(patchCard).join('')+'</div>'
 }
 $('tree').onclick=e=>{
+  timeline.pauseReplay()
   const folder=e.target.closest('[data-dir]')
   if(folder){
     const dir=folder.dataset.dir
@@ -160,6 +186,7 @@ $('tree').onclick=e=>{
   }
 }
 $('review').onclick=e=>{
+  timeline.pauseReplay()
   const btn=e.target.closest('button')
   if(!btn)return
   if(btn.id==='clear')return $('all').click()
@@ -184,6 +211,7 @@ $('sample').onclick=()=>{$('address').value='microsoft/vscode'; $('address').foc
 let pending
 for(const button of document.querySelectorAll('[data-connect]')) {
   button.onclick=()=>{
+    timeline.pauseReplay()
     $('feedback').textContent=''
     $('address').value=repo
     dialog.showModal()

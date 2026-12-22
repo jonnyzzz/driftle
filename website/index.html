@@ -7,10 +7,10 @@
 <meta name="description" content="Explore overlapping Git changes across branches and worktrees. Compare human and agent diffs, or check a public GitHub repository for free.">
 <link rel="canonical" href="https://driftle.dev/">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=motion1">
 <script defer src="diff.js"></script>
-<script defer src="history.js"></script>
-<script defer src="app.js"></script>
+<script defer src="history.js?v=motion1"></script>
+<script defer src="app.js?v=motion1"></script>
 </head>
 <body>
 <header><nav class="wrap">
@@ -33,10 +33,14 @@
 <rect width="500" height="320" fill="url(#grid)"/>
 <g fill="none" stroke-width="3.5">
 <path stroke="#b3bdd6" stroke-dasharray="6 6" d="M15 160H482"/>
-<path stroke="#3853f4" d="M52 160C110 160 85 76 149 76H291C366 76 343 160 415 160"/>
-<path stroke="#0c947a" d="M52 160C110 160 85 244 149 244H291C366 244 343 160 415 160"/>
+<path id="mira-route" stroke="#3853f4" d="M52 160C110 160 85 76 149 76H291C366 76 343 160 415 160"/>
+<path id="pico-route" stroke="#0c947a" d="M52 160C110 160 85 244 149 244H291C366 244 343 160 415 160"/>
+<g class="signals" stroke="white" stroke-width="2">
+<circle fill="#3853f4" r="6"><animateMotion dur="3.6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.8;1" calcMode="linear"><mpath href="#mira-route"/></animateMotion></circle>
+<circle fill="#0c947a" r="6"><animateMotion dur="3.6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.8;1" calcMode="linear"><mpath href="#pico-route"/></animateMotion></circle>
+</g>
 <g fill="white"><circle cx="52" cy="160" r="8" stroke="#1b2441"/><circle cx="149" cy="76" r="6" stroke="#3853f4"/><circle cx="149" cy="244" r="6" stroke="#0c947a"/></g>
-<circle cx="415" cy="160" r="37" fill="#fff2df" stroke="#ef9b41" stroke-width="1.5" stroke-dasharray="4 4"/>
+<circle class="arrival" cx="415" cy="160" r="37" fill="#fff2df" stroke="#ef9b41" stroke-width="1.5" stroke-dasharray="4 4"/>
 <circle cx="415" cy="160" r="24" fill="#ffb553" stroke="#fff" stroke-width="3"/>
 <path stroke="#542f02" stroke-linecap="round" d="M415 148v13m0 9v.5"/>
 </g>
@@ -62,7 +66,7 @@
 </div>
 <div class="timelineBody">
 <button id="play" aria-label="Play history">▶</button>
-<div class="scrub"><div id="histogram" aria-hidden="true"></div><input id="seek" type="range" min="0" max="1000" value="1000" aria-label="Seek through activity"></div>
+<div class="scrub"><div id="histogram" aria-hidden="true"></div><input id="seek" type="range" min="0" step="any" max="1000" value="1000" aria-label="Seek through activity"></div>
 <button id="speed" aria-label="Playback speed">1×</button>
 </div>
 <div id="districts" aria-label="Sample repository activity by folder"></div>

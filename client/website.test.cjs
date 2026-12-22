@@ -48,3 +48,25 @@ test('public history uses commit times, oldest first, and preserves text as data
   assert.deepEqual(Array.from(data,x=>x.time),[1000,2000,3000])
   assert.equal(data[0].title,'<b>example</b>')
 })
+
+test('replay starts on activity, compresses idle periods and finishes at the range end',()=>{
+  const {playbackStops,seekForFrame,frameForSeek}=require('../website/history.js')
+  const stops=playbackStops([{time:800},{time:810},{time:950}],0,1000)
+  assert.equal(seekForFrame(stops,0),800)
+  assert.equal(seekForFrame(stops,1),810)
+  assert.equal(seekForFrame(stops,2),950)
+  assert.equal(seekForFrame(stops,3),1000)
+  assert.equal(seekForFrame(stops,4),1000)
+  for(const seek of [800,805,815,920,950,970,1000]){
+    assert.equal(seekForFrame(stops,frameForSeek(stops,seek)),seek)
+  }
+  assert.equal(frameForSeek(stops,10),0)
+})
+
+test('coincident events and a single activity remain playable',()=>{
+  const {playbackStops,seekForFrame,frameForSeek}=require('../website/history.js')
+  const stops=playbackStops([{time:2},{time:2}],0,4)
+  assert.equal(seekForFrame(stops,0.5),500)
+  assert.equal(frameForSeek(stops,500),1)
+  assert.equal(seekForFrame([150,1000],0.5),575)
+})
