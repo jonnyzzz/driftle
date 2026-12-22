@@ -61,7 +61,7 @@ function example() {
 const folded=new Set()
 let files,repo,selected,onlyRisk,pairs,comparison,prCount
 const directory=path=>path.slice(0,path.lastIndexOf('/')+1)||'./'
-function load(map,name='',total=0) {
+function load(map,name='',total=0,commits=[]) {
   folded.clear()
   files=map
   repo=name
@@ -70,6 +70,7 @@ function load(map,name='',total=0) {
   pairs=new Map([...files].map(([path,versions])=>[path,pairsOf(versions)]))
   selected=[...files.keys()].find(risk)||files.keys().next().value
   comparison=0
+  timeline.reset(repo,commits)
   $('tree').scrollTop=0
   render()
 }
@@ -91,7 +92,7 @@ function render() {
   $('repoName').textContent=repo||'orbit / platform'
   $('mode').textContent=repo?'Public':'Demo'
   $('stats').textContent=repo?prCount+' open PRs sampled':people.length+' worktrees · 3 agents · 3 people'
-  $('scope').textContent=repo?'GitHub sample · Up to 100 files per PR. Line positions are estimates. Check the original PR before merging.':'Fictional monorepo · Local worktree preview. Public connections show pull requests only.'
+  $('scope').textContent=repo?'PR snapshot · Up to 100 files per PR. Replay follows default-branch commits and does not change these patches.':'Fictional monorepo · Local worktree preview. Replay highlights sample activity. Diffs below always show the latest snapshot.'
   $('reset').textContent=repo?'Back to demo ↺':'Reset demo ↺'
   $('all').textContent='All files '+files.size
   $('risks').textContent='Overlaps '+count
@@ -129,6 +130,7 @@ function patchCard(v) {
 function renderDiff() {
   const panel=$('review')
   if(!selected) {
+    if(!files.size){panel.innerHTML='<div class="empty">No open PR changes to compare. You can still explore commit history above.</div>'; return}
     panel.innerHTML='<div class="empty">No overlapping lines detected in this sample. <button id="clear">Show all files →</button></div>'
     return
   }
@@ -174,6 +176,7 @@ $('risks').onclick=()=>filter(true)
 $('all').onclick=()=>filter(false)
 $('reset').onclick=()=>load(example())
 $('jump').onclick=()=>{load(example());$('explore').scrollIntoView()}
+const timeline=createTimeline()
 load(example())
 
 const dialog=$('connect')
@@ -201,10 +204,11 @@ $('repoForm').onsubmit=async e=>{
   try {
     $('feedback').textContent='Finding open pull requests…'
     const {map,total}=await publicChanges(name,signal,message=>{$('feedback').textContent=message})
-    if(!total)throw Error('No open pull requests to compare yet. Try another repository or explore the demo.')
-    if(!map.size)throw Error('These pull requests contain no files to display.')
+    $('feedback').textContent='Loading recent commits…'
+    const commits=await recentCommits(name,signal).catch(()=>null)
     if(signal.aborted)return
-    load(map,name,total)
+    if(!map.size&&!commits)throw Error('GitHub returned no PR changes and commit history is unavailable.')
+    load(map,name,total,commits)
     dialog.close()
     $('explore').scrollIntoView()
   }catch(err){

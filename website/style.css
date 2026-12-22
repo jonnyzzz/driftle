@@ -162,3 +162,47 @@ button:disabled{opacity:.6;cursor:progress}
 .terminal b{color:#ffcd8b}
 @media(max-width:980px){.links{gap:12px;margin-left:0}nav{gap:15px}}
 @media(max-width:840px){.agents{grid-template-columns:1fr;gap:24px;padding:48px 0;text-align:center}.terminal{text-align:left;padding:18px}}
+#watchDay{color:var(--blue)}
+#watchDay:hover{text-decoration:underline}
+#history{border-top:1px solid var(--line);padding:16px 22px 12px;background:linear-gradient(110deg,#172339,#111b2d)}
+.timelineTop,.range,.timelineBody,.activity,#districts:not([hidden]),#districts button{display:flex;align-items:center;gap:12px}
+.timelineTop,.activity{justify-content:space-between}
+.range{gap:4px}
+.range button,#speed,#play{color:#c4cfe5;font-size:13px;border-radius:6px;padding:5px 11px;white-space:nowrap}
+.range button[aria-pressed=true],#speed,#play{background:#324363;color:#fff}
+#live[aria-pressed=true]{background:#163d3d;color:#81f1c5}
+.range b{font:11px var(--mono);color:#ffc474}
+#clock,.activity{font:12px var(--mono);color:#c6d4ed}
+.timelineBody{gap:15px;margin:12px 0}
+#play,#speed{width:42px;padding:7px;flex:none}
+#play{background:#435cf6}
+.scrub{position:relative;flex:1;height:44px}
+#histogram{position:absolute;inset:2px 6px 6px;display:flex;align-items:flex-end;gap:3px}
+#histogram i{flex:1;background:#96afff;border-radius:2px}
+#histogram:after{content:'';position:absolute;inset:0 0 0 var(--pos);background:#142039b8}
+#seek{position:absolute;inset:0;height:100%;margin:0;padding:0;cursor:ew-resize;appearance:none;background:transparent;border:0;border-bottom:1px solid #536285;border-radius:0}
+#seek::-webkit-slider-thumb{appearance:none;width:7px;height:44px;border-radius:3px;background:#fff;box-shadow:0 0 8px #879afe88}
+#seek::-moz-range-thumb{width:7px;height:44px;border:0;background:#fff}
+#districts:not([hidden]){gap:6px;margin:10px 0}
+#districts button{background:#1b2840;border:1px solid #30415b;border-radius:7px;min-width:0;flex:1;padding:9px 10px;justify-content:space-between;gap:4px;height:50px;color:#acbddc;font:12px var(--mono)}
+#districts button>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#districts button.here{background:#263e70;border-color:#789afa;color:white}
+.activity{min-height:22px;gap:8px}
+.activity small{color:#a7b9d8;font:12px/1.5 system-ui;flex:none}
+#event,#event>*{min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#d9e3ff;display:block}
+#paid .button{margin-top:22px}
+@media(min-width:841px) and (max-width:1050px){.actions{font-size:14px}.actions .button{font-size:14px}}
+@media(max-width:980px){#districts button{flex-direction:column;height:64px;gap:4px;padding:8px 4px}#districts button>span:first-child{max-width:100%}#districts .pile{margin:auto}}
+@media(max-width:680px){
+ #history{padding:10px 14px}.timelineTop,.activity{align-items:flex-start;flex-direction:column;gap:5px}
+ .range button{font-size:12px;padding:5px 6px}.range{gap:1px}#clock{margin-top:5px}
+ #histogram{gap:1px}.timelineBody{margin:6px 0;gap:10px}
+ #districts:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #districts button{font-size:11px;height:56px;padding:5px 2px}
+ .activity small{font-size:11px}
+}
+
+#dates{background:#f0f3ff;border-radius:10px;padding:14px}
+#dates div{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:10px;margin-top:8px}
+#dates input{font-size:14px;background:white;min-width:0;padding:6px}
+#paid #dates .button{margin-top:8px;font-size:14px;padding:0 12px;min-height:40px}

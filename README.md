@@ -63,3 +63,9 @@ The [workflow source](website/.github/workflows/pages.yml) becomes `.github/work
 ### If the github-pages environment rejects the website branch
 
 A repository administrator can run `bash scripts/repair-pages.sh` with GitHub CLI. It checks that the deployment matches `main:website`, adds the exact `website` branch to an existing custom environment allowlist if missing, then retries the failed Actions run and verifies the live page. It leaves reviewers, other rules and the domain intact. If the environment requires protected branches, the script stops for manual review.
+
+## Activity replay
+
+The demo simulates recent worktree events. Click a folder to inspect the latest example diff. The public view uses up to 100 default-branch commits from the past week, based on the commit timestamp. The Live view polls commits every five minutes while visible. Pull request patches stay at the original connection snapshot. A busy repository can have gaps outside the sample. No server stores this history.
+
+Select one day or one week to play that interval in about 20 seconds at 1×. Pause, scrub or switch to 2× and 4×. Custom ranges are a paid preview only. Stripe checkout is not enabled.

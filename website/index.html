@@ -9,12 +9,13 @@
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="diff.js"></script>
+<script defer src="history.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
 <header><nav class="wrap">
 <a class="logo" href="./"><img src="mark.svg" alt="" width="38" height="38">Driftle</a>
-<div class="links"><a href="#explore">Demo</a><a href="#guide">How it works</a><a href="#agents">Agents</a><a href="#plans">Pricing</a></div>
+<div class="links"><a href="#explore">Demo</a><a href="#history">Replay</a><a href="#agents">Agents</a><a href="#plans">Pricing</a></div>
 <a class="github" href="https://github.com/jonnyzzz/driftle"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.2.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0C17.4 4.9 18.4 5.2 18.4 5.2c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.2c0 .4.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></svg>GitHub</a>
 <button class="button small" data-connect>Connect repository <span>↗</span></button>
 </nav></header>
@@ -23,8 +24,8 @@
 <div class="pitch">
 <div class="eyebrow"><i></i> Merge conflict prevention</div>
 <h1>Catch conflicts<br><em>before you merge.</em></h1>
-<p>See when a teammate and a coding agent change the same lines. Compare their diffs and decide who should update the code first.</p>
-<div class="actions"><button class="button" data-connect>Connect your repository <span>↗</span></button><a href="#explore">Explore the demo ↓</a></div>
+<p>See when a teammate and a coding agent change the same lines. Watch the work unfold live or replay the last day or week in seconds.</p>
+<div class="actions"><button class="button" data-connect>Connect your repository <span>↗</span></button><button id="watchDay">▶ Replay a day in 20s</button></div>
 </div>
 <div class="sketch" aria-label="Example of two branches changing line 43 of session.ts">
 <svg viewBox="0 0 500 320" aria-hidden="true">
@@ -54,6 +55,19 @@
 <section class="wrap" id="explore" aria-label="Repository explorer">
 <div class="bar"><div class="repo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16V4a2 2 0 0 1 2-2h10v12H6a2 2 0 0 0 0 4h10v-4M7 5v6"/></svg><strong id="repoName"></strong><small id="mode"></small></div>
 <div class="tools"><span id="stats"></span><button id="switchRepo" data-connect>Change repo ⇄</button></div></div>
+<section id="history" aria-label="Activity history">
+<div class="timelineTop">
+<div class="range" aria-label="History range"><button id="live">● Live</button><button id="day">1 day</button><button id="week">1 week</button><button id="custom">Custom <b>Paid</b></button></div>
+<span id="clock"></span>
+</div>
+<div class="timelineBody">
+<button id="play" aria-label="Play history">▶</button>
+<div class="scrub"><div id="histogram" aria-hidden="true"></div><input id="seek" type="range" min="0" max="1000" value="1000" aria-label="Seek through activity"></div>
+<button id="speed" aria-label="Playback speed">1×</button>
+</div>
+<div id="districts" aria-label="Sample repository activity by folder"></div>
+<div class="activity"><div id="event"></div><small id="fresh"></small></div>
+</section>
 <div class="app">
 <aside>
 <div class="filters"><button id="all">All files</button><button id="risks">Overlaps</button></div>
@@ -90,22 +104,34 @@
 <section class="plans" id="plans"><div class="wrap">
 <div class="eyebrow"><i></i> Repository access</div><h2>Start with a public repo.</h2>
 <div class="tiers">
-<article><h3>Public repositories <span>Free</span></h3><p>Compare open GitHub pull requests right in your browser. No sign-in or local installation required.</p><button class="button" data-connect>Connect your repository <span>↗</span></button></article>
-<article><h3>Private repositories <span>Paid · Coming soon</span></h3><p>Private access will be billed through Stripe. Contact us for early access and pricing.</p><a class="button outline" href="https://jonnyzzz.com/services">Ask about private access <span>↗</span></a></article>
+<article><h3>Public repositories <span>Free</span></h3><p>Compare open pull requests, watch commit updates and replay a day or a week of activity. No sign-in required.</p><button class="button" data-connect>Connect your repository <span>↗</span></button></article>
+<article><h3>Private repos &amp; custom replay <span>Paid · Coming soon</span></h3><p>Choose your own dates to revisit a sprint or release. Custom history ranges and private access are planned for the paid tier through Stripe.</p><a class="button outline" href="https://jonnyzzz.com/services">Ask about private access <span>↗</span></a></article>
 </div></div></section>
 </main>
 <footer class="wrap"><a class="logo" href="./"><img src="mark.svg" alt="" width="30" height="30">Driftle</a>
 <div>Implemented by <a href="https://jonnyzzz.com">jonnyzzz.com</a> · <a href="https://jonnyzzz.com/services">Services ↗</a></div></footer>
+<dialog id="paid" aria-labelledby="paidTitle">
+<button class="close" aria-label="Close dialog">×</button>
+<div class="eyebrow"><i></i> Paid · Coming soon</div>
+<h2 id="paidTitle">Replay a custom range</h2>
+<p>Trace a release from its first edit to the final merge, or revisit a specific sprint. Custom dates are planned for paid accounts. One-day and one-week replay are free.</p>
+<form id="dates">
+<small>Try custom dates on the fictional demo only.</small>
+<div><label>From<input type="date" id="startDate" required></label><label>Through<input type="date" id="endDate" required></label></div>
+<button type="submit" class="button outline">Preview custom replay ▶</button>
+</form>
+<a class="button" href="https://jonnyzzz.com/services">Ask about early access ↗</a>
+</dialog>
 <dialog id="connect" aria-labelledby="dialogTitle">
 <button class="close" aria-label="Close dialog">×</button>
 <div class="eyebrow"><i></i> GitHub · Public preview</div>
 <h2 id="dialogTitle">Connect your repository</h2>
-<p>Compare up to 10 recently updated open pull requests and the first 100 changed files in each. Public GitHub data only.</p>
+<p>Compare up to 10 recent open pull requests (100 files each) and replay up to 100 default-branch commits from the last week.</p>
 <form id="repoForm">
 <label for="address">Public GitHub URL or owner/repository</label>
 <input id="address" placeholder="owner/repository" required maxlength="160" autocomplete="off" spellcheck="false">
 <button id="sample" type="button">Try microsoft/vscode</button>
-<p class="notice">Your browser requests this data directly from GitHub. No token, saved connection or access to local changes.</p>
+<p class="notice">Your browser reads GitHub directly. Live refresh checks for commits every five minutes. GitHub request limits apply. No sign-in or local file access.</p>
 <div id="feedback" role="status"></div>
 <button class="button" type="submit">Check for overlaps <span>→</span></button>
 </form>

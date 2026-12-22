@@ -27,3 +27,24 @@ test('scan all hunks and reject unsafe repository URLs',()=>{
   assert.equal(repoSlug('https://github.com/jonnyzzz/driftle.git'),'jonnyzzz/driftle')
   for(const s of ['../..','u/..','github.com/u/r','https://bad.example/u/r','u/r?token=x','user:secret@github.com/u/r'])assert.equal(repoSlug(s),null)
 })
+
+const {historyWindow,activityBars}=require('../website/history.js')
+test('history windows include exact start and end, exclude future commits',()=>{
+  const day=86400000
+  const events=[-8,-7,-2,-1,0,1].map(n=>({time:n*day}))
+  assert.deepEqual(historyWindow(events,0,1),events.slice(3,5))
+  assert.deepEqual(historyWindow(events,0,7),events.slice(1,5))
+  assert.deepEqual(activityBars(events,-7*day,0,7),[1,0,0,0,0,1,2])
+})
+test('public history uses commit times, oldest first, and preserves text as data',async t=>{
+  const code=require('node:fs').readFileSync('website/history.js','utf8')
+  const rows=[3,1,2].map(n=>({sha:'abc'+n,commit:{committer:{date:new Date(1000*n).toISOString()},message:'<b>example</b>\nbody',author:{name:'A'}}}))
+  const context={github:async path=>{
+    assert.match(path,/^demo\/repo\/commits\?per_page=100&since=/)
+    return rows
+  }}
+  require('node:vm').runInNewContext(code,context)
+  const data=await context.recentCommits('demo/repo')
+  assert.deepEqual(Array.from(data,x=>x.time),[1000,2000,3000])
+  assert.equal(data[0].title,'<b>example</b>')
+})
