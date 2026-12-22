@@ -1,0 +1,5 @@
+.env*
+node_modules/
+.dev.vars*
+.DS_Store
+*.bundle
