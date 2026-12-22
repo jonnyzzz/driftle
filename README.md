@@ -1,8 +1,9 @@
 # Driftle
 
-See unfinished Git work across human and agent worktrees. Driftle is in development. No hosted service or CLI release is available yet.
+See unfinished Git work across human and agent worktrees. The [website](https://driftle.dev/) compares open pull requests in public GitHub repositories. The local worktree collector and paid private access are in development.
 
-- [Website](website/index.html) for driftle.dev. Open locally without a build.
+- [Website](website/index.html) runs without a build. Explore the fictional Orbit monorepo or enter a public GitHub URL. The browser requests the ten most recently updated open pull requests and up to 100 files per pull request directly from GitHub without authentication or persistence. GitHub rate limits apply.
+- [Overlap detection](website/diff.js) compares old-side line coordinates and insertion boundaries for matching paths and target revisions. This is a review hint. Merge bases can differ, patches can be missing and semantic conflicts may have no shared lines. Confirm the result with Git. Run `node --test client/*.test.*` to test the parser and transport.
 - [Client transport prototype](client/api.mjs) for the planned `git driftle` command. Run `node --test client/api.test.mjs` with Node 22 or newer. Tests use synthetic data and mocked HTTP.
 
 The intended flow is `git driftle enroll` with a one-use code from your dashboard, followed by `git driftle track` for each selected clone. The client talks only to https://api.driftle.dev. Its short-lived JWT can upload installation reports and read installation config. A separate refresh secret renews the JWT.
