@@ -15,7 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pages: read
     steps:
+      - name: Show Pages publishing source and current HTTPS status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{build_type, source, cname, status, https_enforced}' || echo "Pages metadata unavailable"
+          curl -sS --max-time 15 -o /dev/null -w 'Current site HTTP %{http_code}\n' https://driftle.dev/ || echo "Site not reachable before deployment"
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -51,3 +58,20 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-all-errors \
             --retry-delay 10 --max-time 15 https://driftle.dev/ -o "$RUNNER_TEMP/live.html"
           grep -Fq '<title>Driftle' "$RUNNER_TEMP/live.html"
+
+  diagnose:
+    needs: deploy
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: read
+    steps:
+      - name: Report deployment errors
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | select(.name == "deploy") | .id')
+          if [ -n "$job" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message'
+          fi
