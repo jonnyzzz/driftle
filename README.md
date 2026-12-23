@@ -1,8 +1,8 @@
 # Driftle
 
-See unfinished Git work across human and agent worktrees. The [website](https://driftle.dev/) compares open pull requests in public GitHub repositories. The local worktree collector and paid private access are in development.
+See unfinished Git work across human and agent worktrees. The [website](https://driftle.dev/) shows branches, commit diffs and overlapping pull requests in public GitHub repositories. The local worktree collector and paid private access are in development.
 
-- [Website](website/index.html) runs without a build. Explore the fictional Orbit monorepo or enter a public GitHub URL. The browser requests the ten most recently updated open pull requests and up to 100 files per pull request directly from GitHub without authentication or persistence. GitHub rate limits apply.
+- [Website](website/index.html) runs without a build. Explore the fictional Orbit monorepo or enter a public GitHub URL. The browser reads the default branch, up to 100 listed branches, the latest 100 commits on the selected branch and the ten most recently updated open pull requests directly from GitHub. Select a commit to load its diff. With no PR changes, the latest commit opens automatically. Each PR or commit includes up to 100 files. No authentication or persistent storage is used. GitHub rate limits apply.
 - [Overlap detection](website/diff.js) compares old-side line coordinates and insertion boundaries for matching paths and target revisions. This is a review hint. Merge bases can differ, patches can be missing and semantic conflicts may have no shared lines. Confirm the result with Git. Run `node --test client/*.test.*` to test the parser and transport.
 - [Client transport prototype](client/api.mjs) for the planned `git driftle` command. Run `node --test client/api.test.mjs` with Node 22 or newer. Tests use synthetic data and mocked HTTP.
 
@@ -66,6 +66,6 @@ A repository administrator can run `bash scripts/repair-pages.sh` with GitHub CL
 
 ## Activity replay
 
-The demo simulates recent worktree events. Click a folder to inspect the latest example diff. The public view uses up to 100 default-branch commits from the past week, based on the commit timestamp. The Live view polls commits every five minutes while visible. Pull request patches stay at the original connection snapshot. A busy repository can have gaps outside the sample. No server stores this history.
+The demo simulates recent worktree events. Click a folder to inspect the latest example diff. Public replay filters the selected branch’s latest 100 commits by commit timestamp. Older commits in that sample remain available in the picker. Live refresh checks the selected branch every five minutes while visible. The inspected diff stays pinned. Reconnect to refresh the branch list and pull request patches. A busy repository can have gaps outside the sample. No server stores this history.
 
 Select one day or one week to play that interval in about 20 seconds at 1×. Pause, scrub or switch to 2× and 4×. Custom ranges are a paid preview only. Stripe checkout is not enabled.

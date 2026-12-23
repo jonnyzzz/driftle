@@ -36,16 +36,17 @@ test('history windows include exact start and end, exclude future commits',()=>{
   assert.deepEqual(historyWindow(events,0,7),events.slice(1,5))
   assert.deepEqual(activityBars(events,-7*day,0,7),[1,0,0,0,0,1,2])
 })
-test('public history uses commit times, oldest first, and preserves text as data',async t=>{
+test('commit picker preserves GitHub order and text while replay sorts by timestamp',async t=>{
   const code=require('node:fs').readFileSync('website/history.js','utf8')
   const rows=[3,1,2].map(n=>({sha:'abc'+n,commit:{committer:{date:new Date(1000*n).toISOString()},message:'<b>example</b>\nbody',author:{name:'A'}}}))
   const context={github:async path=>{
-    assert.match(path,/^demo\/repo\/commits\?per_page=100&since=/)
+    assert.equal(path,'demo/repo/commits?per_page=100&sha=fix%2Fa%26b')
     return rows
   }}
-  require('node:vm').runInNewContext(code,context)
-  const data=await context.recentCommits('demo/repo')
-  assert.deepEqual(Array.from(data,x=>x.time),[1000,2000,3000])
+  const chronological=require('node:vm').runInNewContext(code+'\nchronological',context)
+  const data=await context.recentCommits('demo/repo',undefined,'fix/a&b')
+  assert.deepEqual(Array.from(chronological(data),x=>x.time),[1000,2000,3000])
+  assert.deepEqual(Array.from(data,x=>x.time),[3000,1000,2000])
   assert.equal(data[0].title,'<b>example</b>')
 })
 
@@ -69,4 +70,56 @@ test('coincident events and a single activity remain playable',()=>{
   assert.equal(seekForFrame(stops,0.5),500)
   assert.equal(frameForSeek(stops,500),1)
   assert.equal(seekForFrame([150,1000],0.5),575)
+})
+
+function repositoryApi(routes){
+  const calls=[]
+  const context={fetch:async(url,options)=>{
+    assert.equal(options.credentials,'omit')
+    assert.equal(options.referrerPolicy,'no-referrer')
+    const path=url.slice('https://api.github.com/repos/demo/repo'.length)
+    calls.push(path)
+    if(!(path in routes))return {status:503,ok:false}
+    return {ok:true,status:200,json:async()=>routes[path]}
+  }}
+  const code=['diff','history','repository'].map(file=>require('node:fs').readFileSync('website/'+file+'.js','utf8')).join('\n')
+  require('node:vm').runInNewContext(code,context)
+  return {...context,calls}
+}
+const pullsPath='/pulls?state=open&per_page=10&sort=updated&direction=desc'
+const routes={
+  '':{default_branch:'trunk'},
+  '/branches?per_page=100':[{name:'fix/one'},{name:'trunk'}],
+  '/commits?per_page=100':[{sha:'abc1234',author:{login:'Dev'},commit:{committer:{date:'2020-01-01'},message:'Old change'}}],
+  [pullsPath]:[]
+}
+test('without PRs, public browsing loads branches and older commits, then fetches a diff once per SHA',async()=>{
+  const path='/commits/abc1234?per_page=100'
+  const api=repositoryApi({...routes,[path]:{files:[{filename:'src/a',patch:'@@ -1 +1 @@\n-a\n+b'},{filename:'binary'}]}})
+  const signal=new AbortController().signal
+  const snapshot=await api.publicSnapshot('demo/repo',signal)
+  assert.deepEqual([...snapshot.branches],['trunk','fix/one'])
+  assert.equal(snapshot.pulls.total,0)
+  assert.equal(snapshot.commits[0].title,'Old change')
+  assert.ok(!api.calls.includes(path))
+  const files=await api.commitFiles(snapshot,snapshot.commits[0],signal)
+  assert.equal(files.get('src/a')[0].diff.complete,true)
+  assert.equal(files.get('binary')[0].patch,null)
+  snapshot.branch='fix/one'
+  const again=await api.commitFiles(snapshot,snapshot.commits[0],signal)
+  assert.equal(again.get('src/a')[0].branch,'fix/one')
+  assert.equal(api.calls.filter(p=>p===path).length,1)
+})
+test('unavailable PRs leave branches and commits usable, while a total failure is reported',async()=>{
+  const partial={...routes}
+  delete partial[pullsPath]
+  const signal=new AbortController().signal
+  const data=await repositoryApi(partial).publicSnapshot('demo/repo',signal)
+  assert.match(data.warning,/Pull requests unavailable/)
+  assert.equal(data.commits.length,1)
+  assert.equal(data.branches.length,2)
+  await assert.rejects(repositoryApi({}).publicSnapshot('demo/repo',signal),/GitHub could not load/)
+})
+test('an aborted connection cannot populate the explorer',async()=>{
+  await assert.rejects(repositoryApi(routes).publicSnapshot('demo/repo',AbortSignal.abort()),{name:'AbortError'})
 })
