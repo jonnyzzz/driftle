@@ -111,7 +111,12 @@ h3{font-size:22px;letter-spacing:-.7px;margin:14px 0 8px;line-height:1.25}
 .outline{color:var(--blue);background:white;box-shadow:none;border:1px solid #a7b6ff}
 footer{padding:36px 0;font-size:14px;gap:20px;flex-wrap:wrap}
 footer .logo{font-size:22px}
-footer div a,.private a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+footer div a,.private a,.privacy-link,.privacy-policy a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.privacy-policy{max-width:760px;padding:clamp(28px,6vw,72px) 0}
+.privacy-policy h1{font-size:clamp(40px,6vw,60px)}
+.privacy-policy h2{font-size:clamp(24px,3vw,32px);margin:32px 0 12px}
+.privacy-policy p + p{margin-top:12px}
+.privacy-policy code{overflow-wrap:anywhere}
 dialog{background:white;border:0;border-radius:18px;color:var(--ink);width:min(92vw,490px);padding:36px;box-shadow:0 28px 80px #0f173a40}
 dialog::backdrop{background:#0b1539a8}
 .close{position:absolute;right:18px;top:12px;font-size:25px}
