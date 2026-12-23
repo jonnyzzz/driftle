@@ -8,14 +8,15 @@ function activityBars(events,from,to,n=64){
   }
   return bins
 }
-async function recentCommits(name,signal) {
-  const since=new Date(Date.now()-7*DAY_MS).toISOString()
-  const commits=await github(name+'/commits?per_page=100&since='+since,signal)
+// Preserve GitHub's order for browsing. Only replay needs chronological order.
+async function recentCommits(name,signal,branch='') {
+  const ref=branch?'&sha='+encodeURIComponent(branch):''
+  const commits=await github(name+'/commits?per_page=100'+ref,signal)
   return commits.map(c=>({
     time:Date.parse(c.commit.committer.date),sha:c.sha,
     author:c.author?.login||c.commit.author?.name||'Unknown',
     title:c.commit.message.split('\n')[0].slice(0,160)
-  })).sort((a,b)=>a.time-b.time)
+  }))
 }
 
 // Keep the slider linear in wall time, but skip dead air during playback.
@@ -36,7 +37,9 @@ function frameForSeek(stops,seek) {
   return i+(seek-stops[i])/(stops[i+1]-stops[i])
 }
 
+const chronological=commits=>[...commits].sort((a,b)=>a.time-b.time)
 function createTimeline(){
+  let branch,onRefresh
   let repoName,events=[],all=[],until,from,days=1,live=true,running=false,speed=1
   let animation,refresh,active,lastTick,position,customRange=null,version=0,unavailable=false,asOf
   const pad=n=>String(n).padStart(2,'0')
@@ -227,9 +230,10 @@ function createTimeline(){
     }else{
       const request=++version
       try{
-        const data=await recentCommits(repoName,AbortSignal.timeout(20000))
+        const data=await recentCommits(repoName,AbortSignal.timeout(20000),branch)
         if(request!==version||!live)return
-        all=data
+        all=chronological(data)
+        onRefresh(data)
         until=asOf=Date.now()
         unavailable=false
       }catch{
@@ -239,7 +243,9 @@ function createTimeline(){
     }
     range()
   }
-  function reset(name,commits){
+  function reset(name,commits,ref,refreshList){
+    branch=ref
+    onRefresh=refreshList
     stop()
     version++
     clearInterval(refresh)
@@ -251,7 +257,7 @@ function createTimeline(){
     until=Date.now()
     asOf=name&&commits?until:null
     unavailable=!commits
-    all=name?(commits||[]):sample(until)
+    all=name?chronological(commits||[]):sample(until)
     $('seek').value=1000
     $('districts').replaceChildren()
     $('districts').hidden=!!name

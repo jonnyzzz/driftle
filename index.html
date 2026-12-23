@@ -7,10 +7,11 @@
 <meta name="description" content="Explore overlapping Git changes across branches and worktrees. Compare human and agent diffs, or check a public GitHub repository for free.">
 <link rel="canonical" href="https://driftle.dev/">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=motion1">
-<script defer src="diff.js"></script>
-<script defer src="history.js?v=motion1"></script>
-<script defer src="app.js?v=motion1"></script>
+<link rel="stylesheet" href="style.css?v=browse1">
+<script defer src="diff.js?v=browse1"></script>
+<script defer src="history.js?v=browse1"></script>
+<script defer src="repository.js?v=browse1"></script>
+<script defer src="app.js?v=browse1"></script>
 </head>
 <body>
 <header><nav class="wrap">
@@ -59,6 +60,12 @@
 <section class="wrap" id="explore" aria-label="Repository explorer">
 <div class="bar"><div class="repo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16V4a2 2 0 0 1 2-2h10v12H6a2 2 0 0 0 0 4h10v-4M7 5v6"/></svg><strong id="repoName"></strong><small id="mode"></small></div>
 <div class="tools"><span id="stats"></span><button id="switchRepo" data-connect>Change repo ⇄</button></div></div>
+<div id="browse" hidden>
+<button id="pulls" aria-pressed="false">Open PRs</button>
+<label>Branch<select id="branch"></select></label>
+<label>Commit<select id="commit"></select></label>
+</div>
+<div id="browseStatus" role="status"></div>
 <section id="history" aria-label="Activity history">
 <div class="timelineTop">
 <div class="range" aria-label="History range"><button id="live">● Live</button><button id="day">1 day</button><button id="week">1 week</button><button id="custom">Custom <b>Paid</b></button></div>
@@ -108,7 +115,7 @@
 <section class="plans" id="plans"><div class="wrap">
 <div class="eyebrow"><i></i> Repository access</div><h2>Start with a public repo.</h2>
 <div class="tiers">
-<article><h3>Public repositories <span>Free</span></h3><p>Compare open pull requests, watch commit updates and replay a day or a week of activity. No sign-in required.</p><button class="button" data-connect>Connect your repository <span>↗</span></button></article>
+<article><h3>Public repositories <span>Free</span></h3><p>Compare open pull requests, browse branches and inspect commit diffs. Replay a day or a week of activity. No sign-in required.</p><button class="button" data-connect>Connect your repository <span>↗</span></button></article>
 <article><h3>Private repos &amp; custom replay <span>Paid · Coming soon</span></h3><p>Choose your own dates to revisit a sprint or release. Custom history ranges and private access are planned for the paid tier through Stripe.</p><a class="button outline" href="https://jonnyzzz.com/services">Ask about private access <span>↗</span></a></article>
 </div></div></section>
 </main>
@@ -130,14 +137,14 @@
 <button class="close" aria-label="Close dialog">×</button>
 <div class="eyebrow"><i></i> GitHub · Public preview</div>
 <h2 id="dialogTitle">Connect your repository</h2>
-<p>Compare up to 10 recent open pull requests (100 files each) and replay up to 100 default-branch commits from the last week.</p>
+<p>Browse up to 100 branches and the latest 100 commits on each branch. Inspect a commit’s diff or compare up to 10 recent open pull requests.</p>
 <form id="repoForm">
 <label for="address">Public GitHub URL or owner/repository</label>
 <input id="address" placeholder="owner/repository" required maxlength="160" autocomplete="off" spellcheck="false">
 <button id="sample" type="button">Try microsoft/vscode</button>
 <p class="notice">Your browser reads GitHub directly. Live refresh checks for commits every five minutes. GitHub request limits apply. No sign-in or local file access.</p>
 <div id="feedback" role="status"></div>
-<button class="button" type="submit">Check for overlaps <span>→</span></button>
+<button class="button" type="submit">Explore repository <span>→</span></button>
 </form>
 <p class="private">Private repository? <a href="https://jonnyzzz.com/services">Request early access ↗</a></p>
 </dialog>

@@ -13,14 +13,14 @@ const people = [
 ].map(([name,branch,tree,layer],i)=>({name,branch,tree,layer,agent:[1,3,6].includes(i),id:[0,1,2,3,0,4,5][i],base:'main'}))
 
 function avatar(person) {
-  const {name,agent,id,pr}=person
+  const {name,agent,id,pr,sha}=person
   const ink=colors[id%colors.length]
   const bot='<path d="M24 7v9" stroke="#1b2b48" stroke-width="3"/><circle cx="24" cy="7" r="3" fill="#192842"/><rect x="6" y="13" width="36" height="27" rx="9" fill="#f3f6ff"/><rect x="10" y="17" width="28" height="17" rx="6" fill="#1b2944"/><path d="M18 23v4m12-4v4" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>'
   const skin=['#ffc79d','','#a66a4d','','#d89367'][id]
   const hair=id===0?'M7 39V20Q9 2 24 4Q42 3 41 39L34 35V20Q27 20 21 13Q18 19 13 21L15 34Z':id===2?'M11 23Q3 13 12 10Q12 2 22 5Q29 0 34 8Q46 10 37 23L32 16Q20 21 15 16Z':'M10 28Q2 8 20 6Q30 2 36 10Q44 13 37 26L33 17Q17 21 13 17Z'
   const human='<path fill="#23345d" d="M4 50Q7 34 24 34T44 50"/><ellipse cx="24" cy="24" rx="12" ry="14" fill="'+skin+'"/><path d="'+hair+'" fill="#262036"/><circle cx="19" cy="24" r="1.5"/><circle cx="29" cy="24" r="1.5"/><path d="M20 30q4 4 8 0" fill="none" stroke="#662e31" stroke-width="1.6"/>'
-  const content=pr?'<text x="24" y="33" font-family="sans-serif" font-weight="bold" text-anchor="middle" font-size="26">'+html(name[0].toUpperCase())+'</text>':agent?bot:human
-  return '<span class="face" style="--accent:'+ink+'" title="'+html(name+' · '+(pr?'PR #'+pr:agent?'Agent':'Human'))+'"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="'+ink+'"/>'+content+'</svg></span>'
+  const content=pr||sha?'<text x="24" y="33" font-family="sans-serif" font-weight="bold" text-anchor="middle" font-size="26">'+html(name[0].toUpperCase())+'</text>':agent?bot:human
+  return '<span class="face" style="--accent:'+ink+'" title="'+html(name+' · '+(pr?'PR #'+pr:sha?sha.slice(0,7):agent?'Agent':'Human'))+'"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="'+ink+'"/>'+content+'</svg></span>'
 }
 document.querySelectorAll('[data-face]').forEach(el=>el.innerHTML=avatar(people[Number(el.dataset.face)]))
 
@@ -59,18 +59,17 @@ function example() {
   return files
 }
 const folded=new Set()
-let files,repo,selected,onlyRisk,pairs,comparison,prCount
+let files,repo,selected,onlyRisk,pairs,comparison
+let snapshot,activeCommit,detailRequest,branchRequest,emptyMessage
 const directory=path=>path.slice(0,path.lastIndexOf('/')+1)||'./'
-function load(map,name='',total=0,commits=[]) {
+function showFiles(map,message='') {
   folded.clear()
   files=map
-  repo=name
-  prCount=total
+  emptyMessage=message
   onlyRisk=false
   pairs=new Map([...files].map(([path,versions])=>[path,pairsOf(versions)]))
   selected=[...files.keys()].find(risk)||files.keys().next().value
   comparison=0
-  timeline.reset(repo,commits)
   $('tree').scrollTop=0
   render()
 }
@@ -116,8 +115,11 @@ function render() {
   const list=paths(), count=[...files.keys()].filter(risk).length
   $('repoName').textContent=repo||'orbit / platform'
   $('mode').textContent=repo?'Public':'Demo'
-  $('stats').textContent=repo?prCount+' open PRs sampled':people.length+' worktrees · 3 agents · 3 people'
-  $('scope').textContent=repo?'PR snapshot · Up to 100 files per PR. Replay follows default-branch commits and does not change these patches.':'Fictional monorepo · Local worktree preview. Replay follows the active file and shows its example diff. Choose a file to pause.'
+  if(!repo)$('stats').textContent=people.length+' worktrees · 3 agents · 3 people'
+  $('scope').textContent=repo?
+    (activeCommit?'Commit diff · Up to 100 files.':'Open PRs across all branches · Up to 100 files per PR.')+' Replay follows the selected branch.':
+    'Fictional monorepo · Local worktree preview. Replay follows the active file and shows its example diff. Choose a file to pause.'
+  $('risks').hidden=!!activeCommit
   $('reset').textContent=repo?'Back to demo ↺':'Reset demo ↺'
   $('all').textContent='All files '+files.size
   $('risks').textContent='Overlaps '+count
@@ -148,21 +150,21 @@ function render() {
 function patchCard(v) {
   const rows=v.diff.rows
   const stats=v.patch?'<div class="stats"><span class="ins">+'+rows.filter(r=>r.sign==='+').length+'</span><span class="del">−'+rows.filter(r=>r.sign==='-').length+'</span></div>':''
-  const label=v.pr?'<a target="_blank" rel="noopener" href="https://github.com/'+repo+'/pull/'+v.pr+'">PR #'+v.pr+' ↗</a>':html(v.tree+' · '+v.layer)
+  const label=v.sha?'<a target="_blank" rel="noopener" href="https://github.com/'+repo+'/commit/'+encodeURIComponent(v.sha)+'">'+html(v.sha.slice(0,7))+' ↗</a>':v.pr?'<a target="_blank" rel="noopener" href="https://github.com/'+repo+'/pull/'+v.pr+'">PR #'+v.pr+' ↗</a>':html(v.tree+' · '+v.layer)
   const code=rows.slice(0,500).map(r=>r.header?'<div class="hunk">'+html(r.header)+'</div>':'<div class="line '+(r.sign==='+'?'add':r.sign==='-'?'remove':'')+'"><span>'+r.old+'</span><span>'+r.next+'</span><span>'+r.sign+'</span><code>'+html(r.code)+'</code></div>').join('')
-  return '<section class="patch"><div class="versionHead"><div class="identity">'+avatar(v)+'<div><b>'+html(v.name)+(v.agent?' · Agent':'')+'</b><small>'+label+'</small></div></div>'+stats+'</div><div class="branch"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><circle cx="4" cy="3" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="13" r="2"/><path d="M4 5v6M12 6Q12 10 4 10"/></svg>'+html(v.branch)+'</div>'+(code?'<div class="diff" tabindex="0" aria-label="Git diff for '+html(v.branch)+'"><div class="patchbody">'+code+'</div>'+(rows.length>500?'<div class="unavailable">Showing the first 500 rows. See the full PR for more.</div>':'')+'</div>':'<div class="unavailable">'+(repo?'No patch returned by GitHub. Open the PR for details.':'File name shared. Patch withheld by the local author.')+'</div>')+'</section>'
+  return '<section class="patch"><div class="versionHead"><div class="identity">'+avatar(v)+'<div><b>'+html(v.name)+(v.agent?' · Agent':'')+'</b><small>'+label+'</small></div></div>'+stats+'</div><div class="branch"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><circle cx="4" cy="3" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="13" r="2"/><path d="M4 5v6M12 6Q12 10 4 10"/></svg>'+html(v.branch)+'</div>'+(code?'<div class="diff" tabindex="0" aria-label="Git diff for '+html(v.branch)+'"><div class="patchbody">'+code+'</div>'+(rows.length>500?'<div class="unavailable">Showing the first 500 rows. See GitHub for more.</div>':'')+'</div>':'<div class="unavailable">'+(repo?'No patch returned by GitHub. Open the link above for details.':'File name shared. Patch withheld by the local author.')+'</div>')+'</section>'
 }
 function renderDiff() {
   const panel=$('review')
   if(!selected) {
-    if(!files.size){panel.innerHTML='<div class="empty">No open PR changes to compare. You can still explore commit history above.</div>'; return}
+    if(!files.size){panel.innerHTML='<div class="empty">'+html(emptyMessage)+'</div>'; return}
     panel.innerHTML='<div class="empty">No overlapping lines detected in this sample. <button id="clear">Show all files →</button></div>'
     return
   }
   const versions=files.get(selected), choices=pairs.get(selected), pair=choices[comparison]
   const label=i=>versions[i].pr?'#'+versions[i].pr:versions[i].name+' '+versions[i].tree.split(' · ')[1]
   const group=pair?[versions[pair.a],versions[pair.b]]:versions
-  let note=pair?pair.note:'Only one version of this file in the sample.'
+  let note=activeCommit?activeCommit.title+' · '+new Date(activeCommit.time).toLocaleString():pair?pair.note:'Only one version of this file in the sample.'
   if(pair?.risk)note='Possible conflict · '+note+'. '+(!repo&&selected==='services/auth/session.ts'?'Mira shortens the session. Pico makes the timeout configurable. Agree on a default before merging.':'Review both changes together before merging.')
   panel.innerHTML='<div class="meta"><span>'+html(selected)+'</span>'+(paths().length>1?'<div><button data-step="-1" aria-label="Previous file">← Prev</button><button data-step="1">Next file →</button></div>':'')+'</div><div role="status" class="warning '+(pair?.risk?'':'neutral')+'">'+html(note)+'</div>'+
     (choices.length>1?'<div class="versions">'+choices.map((p,i)=>'<button data-pair="'+i+'" aria-pressed="'+(i===comparison)+'">'+html(label(p.a)+' ↔ '+label(p.b))+'</button>').join('')+'</div>':'')+
@@ -201,10 +203,107 @@ function filter(active) {
 }
 $('risks').onclick=()=>filter(true)
 $('all').onclick=()=>filter(false)
-$('reset').onclick=()=>load(example())
-$('jump').onclick=()=>{load(example());$('explore').scrollIntoView()}
 const timeline=createTimeline()
-load(example())
+function load(data){
+  branchRequest?.abort()
+  branchRequest=null
+  detailRequest?.abort()
+  snapshot=data
+  activeCommit=null
+  repo=data?.name||''
+  $('browse').hidden=!data
+  $('browseStatus').textContent=data?.warning||''
+  if(!data){
+    showFiles(example())
+    timeline.reset('',[])
+    return
+  }
+  $('branch').replaceChildren(...data.branches.map(name=>new Option(name||'Default branch',name)))
+  $('branch').disabled=data.branches.length<2
+  $('pulls').textContent='Open PRs · '+(data.pulls?.total??'—')
+  $('pulls').disabled=!data.pulls?.map.size
+  setBranch(data.branch,data.commits,!!data.pulls?.map.size)
+}
+function updateCommits(commits){
+  snapshot.commits=commits
+  const list=commits||[]
+  const count=snapshot.branches.filter(Boolean).length
+  const size=(n,unit,plural=unit+'s')=>n+' '+(n===1?unit:plural)
+  $('stats').textContent=(count?size(count,'branch','branches')+' · ':'')+(commits?size(list.length,'commit'):'Commits unavailable')
+  const options=list.map(c=>new Option(c.sha.slice(0,7)+' · '+c.title,c.sha))
+  // Live polling must never silently replace an inspected patch.
+  if(activeCommit&&!list.some(c=>c.sha===activeCommit.sha)){
+    options.push(new Option(activeCommit.sha.slice(0,7)+' · '+activeCommit.title,activeCommit.sha))
+  }
+  $('commit').replaceChildren(new Option(options.length?'Choose a commit…':'No commits available',''),...options)
+  $('commit').firstChild.disabled=true
+  $('commit').value=activeCommit?.sha||''
+  $('commit').disabled=!!branchRequest||!options.length
+}
+function setBranch(branch,commits,preferPulls=false){
+  snapshot.branch=branch
+  activeCommit=null
+  updateCommits(commits)
+  timeline.reset(repo,commits,branch,updateCommits)
+  if(commits?.length&&!preferPulls)inspectCommit(commits[0])
+  else showPulls()
+}
+function showPulls(){
+  detailRequest?.abort()
+  activeCommit=null
+  updateCommits(snapshot.commits)
+  $('pulls').setAttribute('aria-pressed',!$('pulls').disabled)
+  showFiles(snapshot.pulls?.map||new Map(),'No pull request changes to show. Choose a branch or commit above.')
+}
+async function inspectCommit(commit){
+  detailRequest?.abort()
+  detailRequest=new AbortController()
+  const signal=detailRequest.signal
+  activeCommit=commit
+  $('pulls').setAttribute('aria-pressed',false)
+  $('commit').value=commit.sha
+  showFiles(new Map(),'Loading commit…')
+  try{
+    const map=await commitFiles(snapshot,commit,AbortSignal.any([signal,AbortSignal.timeout(20000)]))
+    if(!signal.aborted)showFiles(map,'No changed files in this commit.')
+  }catch(error){
+    if(!signal.aborted){
+      showFiles(new Map(),'Could not load this diff. '+error.message)
+      const retry=document.createElement('button')
+      retry.textContent='Retry diff ↻'
+      retry.onclick=()=>inspectCommit(commit)
+      $('review').firstChild.append(' ',retry)
+    }
+  }
+}
+$('branch').onchange=async e=>{
+  const data=snapshot,branch=e.target.value
+  branchRequest?.abort()
+  branchRequest=new AbortController()
+  const signal=branchRequest.signal
+  $('browseStatus').textContent='Loading commits…'
+  $('commit').disabled=true
+  let commits
+  try{
+    commits=await recentCommits(repo,AbortSignal.any([signal,AbortSignal.timeout(20000)]),branch)
+  }catch(error){
+    if(signal.aborted)return
+    branchRequest=null
+    $('branch').value=data.branch
+    $('browseStatus').textContent='Could not switch branches. '+error.message
+    updateCommits(data.commits)
+    return
+  }
+  if(signal.aborted)return
+  branchRequest=null
+  $('browseStatus').textContent=data.warning
+  setBranch(branch,commits)
+}
+$('pulls').onclick=showPulls
+$('commit').onchange=()=>inspectCommit(snapshot.commits.find(c=>c.sha===$('commit').value))
+$('reset').onclick=()=>load()
+$('jump').onclick=()=>{load();$('explore').scrollIntoView()}
+load()
 
 const dialog=$('connect')
 $('sample').onclick=()=>{$('address').value='microsoft/vscode'; $('address').focus()}
@@ -230,13 +329,10 @@ $('repoForm').onsubmit=async e=>{
   const signal=pending.signal
   const timer=setTimeout(()=>pending?.abort(),60000)
   try {
-    $('feedback').textContent='Finding open pull requests…'
-    const {map,total}=await publicChanges(name,signal,message=>{$('feedback').textContent=message})
-    $('feedback').textContent='Loading recent commits…'
-    const commits=await recentCommits(name,signal).catch(()=>null)
+    $('feedback').textContent='Loading branches, commits and pull requests…'
+    const data=await publicSnapshot(name,signal,message=>{$('feedback').textContent=message})
     if(signal.aborted)return
-    if(!map.size&&!commits)throw Error('GitHub returned no PR changes and commit history is unavailable.')
-    load(map,name,total,commits)
+    load(data)
     dialog.close()
     $('explore').scrollIntoView()
   }catch(err){
