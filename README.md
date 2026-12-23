@@ -2,6 +2,10 @@
 
 See unfinished Git work across human and agent worktrees. The [website](https://driftle.dev/) shows branches, commit diffs and overlapping pull requests in public GitHub repositories. The local worktree collector and paid private access are in development.
 
+Driftle is a project by [Eugene Petrenko](https://jonnyzzz.com/).
+[Sponsor Driftle on GitHub](https://github.com/sponsors/jonnyzzz), see [other ways to support it](https://jonnyzzz.com/support),
+or [work with me](https://jonnyzzz.com/services/).
+
 - [Website](website/index.html) runs without a build. Explore the fictional Orbit monorepo or enter a public GitHub URL. The browser reads the default branch, up to 100 listed branches, the latest 100 commits on the selected branch and the ten most recently updated open pull requests directly from GitHub. Select a commit to load its diff. With no PR changes, the latest commit opens automatically. Each PR or commit includes up to 100 files. No authentication or persistent storage is used. GitHub rate limits apply.
 - [Overlap detection](website/diff.js) compares old-side line coordinates and insertion boundaries for matching paths and target revisions. This is a review hint. Merge bases can differ, patches can be missing and semantic conflicts may have no shared lines. Confirm the result with Git. Run `node --test client/*.test.*` to test the parser and transport.
 - [Client transport prototype](client/api.mjs) for the planned `git driftle` command. Run `node --test client/api.test.mjs` with Node 22 or newer. Tests use synthetic data and mocked HTTP.
