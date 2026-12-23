@@ -7,11 +7,14 @@
 <meta name="description" content="Explore overlapping Git changes across branches and worktrees. Compare human and agent diffs, or check a public GitHub repository for free.">
 <link rel="canonical" href="https://driftle.dev/">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=privacy1">
+<link rel="stylesheet" href="style.css?v=tree1">
 <script defer src="diff.js?v=browse1"></script>
-<script defer src="history.js?v=browse1"></script>
+<script defer src="history.js?v=tree1"></script>
 <script defer src="repository.js?v=browse1"></script>
-<script defer src="app.js?v=connect1"></script>
+<script defer src="tree.js?v=tree1"></script>
+<script defer src="view.js?v=tree1"></script>
+<script defer src="demo.js?v=tree1"></script>
+<script defer src="app.js?v=tree1"></script>
 <script defer src="analytics.js?v=2"></script>
 </head>
 <body>
@@ -82,8 +85,8 @@
 </section>
 <div class="app">
 <aside>
-<div class="filters"><button id="all">All files</button><button id="risks">Overlaps</button></div>
-<div id="tree"></div>
+<div class="filters"><button id="all">All files</button><button id="risks">Overlaps</button><button id="foldAll"></button></div>
+<div id="tree" role="tree" aria-label="Changed files"></div>
 </aside>
 <div id="review"></div>
 </div>

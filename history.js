@@ -146,7 +146,6 @@ function createTimeline(){
   }
   function inspect(path){
     pause()
-    onlyRisk=false
     select(path)
     $('review').scrollIntoView({block:'nearest'})
   }
