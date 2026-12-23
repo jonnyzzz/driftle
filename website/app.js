@@ -337,9 +337,11 @@ $('repoForm').onsubmit=async e=>{
     $('explore').scrollIntoView()
   }catch(err){
     $('feedback').textContent=signal.aborted?'Request cancelled. Try again.':err instanceof TypeError?'Could not reach GitHub. Check your connection.':err.message
+    return
   }finally{
     clearTimeout(timer)
     pending=null
     submit.disabled=false
   }
+  window.posthog?.capture?.('repository connected')
 }

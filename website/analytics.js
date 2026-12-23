@@ -27,7 +27,7 @@ if (location.origin === 'https://driftle.dev') {
     capture_pageview: true,
     capture_pageleave: true,
     before_send(event) {
-      if (event.event !== '$pageview' && event.event !== '$pageleave') return null
+      if (!['$pageview', '$pageleave', 'repository connected'].includes(event.event)) return null
 
       const properties = {
         $current_url: location.origin + pagePath,
