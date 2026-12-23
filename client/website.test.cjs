@@ -123,3 +123,38 @@ test('unavailable PRs leave branches and commits usable, while a total failure i
 test('an aborted connection cannot populate the explorer',async()=>{
   await assert.rejects(repositoryApi(routes).publicSnapshot('demo/repo',AbortSignal.abort()),{name:'AbortError'})
 })
+
+const {buildTree,defaultExpanded,allFolders,visibleRows}=require('../website/tree.js')
+const outline=(root,open)=>visibleRows(root,open).map(({node,depth})=>'  '.repeat(depth)+node.name+(node.folder?'/':''))
+test('file tree lists folders first, sorts naturally and joins single-folder chains',()=>{
+  const root=buildTree(['README.md','src/z.js','src/file10.js','src/file2.js','src/main/java/App.java','docs/a.md','.env','src'])
+  const open=defaultExpanded(root)
+  assert.deepEqual(outline(root,open),[
+    'docs/','  a.md','src/','  main/java/','    App.java','  file2.js','  file10.js','  z.js','.env','README.md','src'
+  ])
+  assert.deepEqual(root.files,visibleRows(root,open).filter(r=>!r.node.folder).map(r=>r.node.path))
+  assert.equal(new Set(visibleRows(root,open).map(r=>r.node.key)).size,11)
+  assert.deepEqual(outline(root,new Set()),['docs/','src/','.env','README.md','src'])
+})
+test('large trees open the wanted file and stay within the row budget',()=>{
+  const paths=Array.from({length:200},(_,i)=>'pkg'+(i%10)+'/dir'+(i%20)+'/f'+i)
+  const root=buildTree(paths)
+  const open=defaultExpanded(root,['pkg9/dir19/f199'],40)
+  const rows=visibleRows(root,open)
+  assert.ok(rows.some(r=>r.node.path==='pkg9/dir19/f199'))
+  assert.ok(rows.length<=40)
+  assert.ok(open.size<allFolders(root).length)
+  assert.deepEqual(visibleRows(buildTree([]),defaultExpanded(buildTree([]))),[])
+})
+test('hunk labels are readable and templates escape repository text',()=>{
+  const {hunkLabel,treeRow,patchCard}=require('../website/view.js')
+  assert.equal(hunkLabel('@@ -42,3 +42,4 @@ function a() {'),'Lines 42–45 · function a() {')
+  assert.equal(hunkLabel('@@ -1 +1 @@'),'Line 1')
+  assert.equal(hunkLabel('@@ -1,9 +0,0 @@'),'Lines 1–9')
+  const row=visibleRows(buildTree(['"><img src=x>']),new Set())[0]
+  assert.doesNotMatch(treeRow(row,{detail:''}),/<img/)
+  const patch='@@ -1 +1 @@ <img>\n-<img>\n+b'
+  const card=patchCard({name:'<img>',id:0,pr:1,branch:'<img>',patch,diff:parsePatch(patch)},'a/b',new Set(['line:1']))
+  assert.doesNotMatch(card,/<img/)
+  assert.match(card,/class="line remove shared"/)
+})
